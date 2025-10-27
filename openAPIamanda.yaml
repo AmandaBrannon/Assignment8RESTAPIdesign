@@ -1,0 +1,107 @@
+openapi: 3.0.3
+info:
+  title: Movie Theater Seat Reservation API
+  version: "1.0.0"
+  info: >
+    This is the OpenAPI specification for reserving seats at a movie theater. This service exposes endpoints
+    to list the seat availability for a specific show, create a reservation,
+    and cancel a reservation. It will return errors for conflict and validation cases. For this project, it
+    includes the section from my drawing from "Request movies at chosen theater" to "temporarily reserve seat".
+servers:
+  - url: https://api.seatreservation.com
+
+
+paths:
+  /shows/{showId}/seats:
+    get:
+      summary: This lists seats and availability for a specific show
+      parameters:
+        - name: showId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identifier of the show (movie/date/time)
+        - name: dateTime
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+          description: Shows date/time combo if multiple screenings exist
+      responses:
+        '200':
+          description: OK- Seats returned for the requested show
+          content:
+            application/json:
+              schema:
+                type: array
+        '404':
+          description: Show not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /reservations:
+    post:
+      summary: Create a new reservation for one or more seats
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationRequest'
+      responses:
+        '200':
+          description: OK- Reservation created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          description: Invalid request (from validation error)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict- one or more requested seats are already reserved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /reservations/{reservationId}:
+    delete:
+      summary: Cancels an existing reservation and releases the seats
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Reservation id to be an identifier
+      responses:
+        '200':
+          description: OK- Reservation cancelled and the seats are released
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Your reservation has successfully been cancelled and the seats have been released
+        '404':
+          description: Reservation is not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict- the reservation cannot be cancelled (for example, if someone already checked in)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
